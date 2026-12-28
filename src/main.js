@@ -1,5 +1,11 @@
 import "./assets/styles/main.css";
-import { ArrowDownRight, ArrowUpRight, createIcons } from "lucide";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  createIcons,
+} from "lucide";
 import { renderNavbar } from "./components/navbar.js";
 import { renderFooter } from "./components/footer.js";
 import {
@@ -17,14 +23,18 @@ renderFooter("#site-footer");
 const lightbox = createLightbox();
 const mainContent = document.querySelector("#main-content");
 
-const FEATURED_GRID_LAYOUT = [
-  { id: "work-01", spanClass: "md:col-span-8 md:self-start" },
-  { id: "work-02", spanClass: "md:col-span-4 md:self-start" },
-  { id: "work-03", spanClass: "md:col-span-4 md:self-end" },
-  { id: "work-04", spanClass: "md:col-span-8 md:self-end" },
-  { id: "work-05", spanClass: "md:col-span-6" },
-  { id: "work-06", spanClass: "md:col-span-6" },
+const FEATURED_ROWS = [
+  ["work-01", "work-02"],
+  ["work-03", "work-04"],
+  ["work-05", "work-06"],
 ];
+
+function parseAspectRatio(aspect) {
+  if (typeof aspect !== "string") return 1;
+  const [w, h] = aspect.split("/").map(Number);
+  if (!w || !h) return 1;
+  return Number((w / h).toFixed(4));
+}
 
 function renderHeroSection() {
   return `
@@ -78,14 +88,22 @@ function renderHeroSection() {
 function renderSelectedWorkSection() {
   const itemById = new Map(PORTFOLIO_ITEMS.map((item) => [item.id, item]));
 
-  const asymmetricGridMarkup = FEATURED_GRID_LAYOUT.map(({ id, spanClass }) => {
-    const item = itemById.get(id);
-    if (!item) return "";
-    return renderProjectCard(item, {
-      lazy: true,
-      reveal: true,
-      className: spanClass,
-    });
+  const justifiedRowsMarkup = FEATURED_ROWS.map((rowIds) => {
+    const rowItems = rowIds
+      .map((id) => itemById.get(id))
+      .filter(Boolean)
+      .map((item) => {
+        const ratio = parseAspectRatio(item.aspect);
+        return renderProjectCard(item, {
+          lazy: true,
+          reveal: true,
+          className: "justified-item",
+          style: `--ratio: ${ratio};`,
+        });
+      })
+      .join("");
+
+    return `<div class="justified-row">${rowItems}</div>`;
   }).join("");
 
   const socialItems = PORTFOLIO_ITEMS.filter(
@@ -126,21 +144,69 @@ function renderSelectedWorkSection() {
         </a>
       </div>
 
-      <div class="grid grid-cols-1 gap-2 sm:gap-3 md:grid-cols-12">
-        ${asymmetricGridMarkup}
+      <div class="flex flex-col gap-3">
+        ${justifiedRowsMarkup}
       </div>
 
-      <div class="mt-10 sm:mt-14">
-        <div class="flex items-baseline justify-between px-2 pb-3 sm:px-3">
+      <div class="mt-10 sm:mt-14" data-social-section>
+        <div class="flex items-center justify-between px-2 pb-3 sm:px-3">
           <span class="meta-label text-muted">Social &mdash; Vertical Cut (9:16)</span>
-          <span class="meta-label text-muted/80">Scroll &rarr;</span>
+          <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              data-social-prev
+              aria-label="Geser ke kiri"
+              class="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-line text-ink transition-all duration-300 hover:bg-surface"
+            >
+              <i data-lucide="chevron-left" class="h-4 w-4" stroke-width="1.5" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              data-social-next
+              aria-label="Geser ke kanan"
+              class="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-line text-ink transition-all duration-300 hover:bg-surface"
+            >
+              <i data-lucide="chevron-right" class="h-4 w-4" stroke-width="1.5" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
 
-        <div
-          class="social-strip flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-1 sm:gap-3"
-          aria-label="Social media vertical reel gallery"
-        >
-          ${socialStripMarkup}
+        <div class="relative">
+          <div
+            data-social-fade-left
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[#111111]/85 to-transparent opacity-0 transition-opacity duration-300"
+          ></div>
+          <div
+            data-social-fade-right
+            aria-hidden="true"
+            class="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[#111111]/85 to-transparent opacity-0 transition-opacity duration-300"
+          ></div>
+
+          <button
+            type="button"
+            data-social-prev
+            aria-label="Geser ke kiri"
+            class="hidden md:flex absolute top-1/2 left-3 z-20 h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#111111]/75 text-ink backdrop-blur-sm transition-all duration-300 hover:bg-[#181818]"
+          >
+            <i data-lucide="chevron-left" class="h-4 w-4" stroke-width="1.5" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            data-social-next
+            aria-label="Geser ke kanan"
+            class="hidden md:flex absolute top-1/2 right-3 z-20 h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-[#111111]/75 text-ink backdrop-blur-sm transition-all duration-300 hover:bg-[#181818]"
+          >
+            <i data-lucide="chevron-right" class="h-4 w-4" stroke-width="1.5" aria-hidden="true"></i>
+          </button>
+
+          <div
+            data-social-track
+            class="social-strip flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth pb-1 sm:gap-3"
+            aria-label="Social media vertical reel gallery"
+          >
+            ${socialStripMarkup}
+          </div>
         </div>
       </div>
     </section>
@@ -314,6 +380,76 @@ function bindServicesIndex(root) {
   });
 }
 
+function bindSocialStrip(root) {
+  const section = root.querySelector("[data-social-section]");
+  if (!section) return;
+
+  const track = section.querySelector("[data-social-track]");
+  if (!track) return;
+
+  const prevButtons = section.querySelectorAll("[data-social-prev]");
+  const nextButtons = section.querySelectorAll("[data-social-next]");
+  const fadeLeft = section.querySelector("[data-social-fade-left]");
+  const fadeRight = section.querySelector("[data-social-fade-right]");
+
+  const getScrollStep = () => {
+    const firstCard = track.firstElementChild;
+    if (!firstCard) return Math.max(track.clientWidth * 0.8, 240);
+
+    const cardWidth = firstCard.getBoundingClientRect().width;
+    const styles = window.getComputedStyle(track);
+    const gap = parseFloat(styles.columnGap || styles.gap || "0") || 0;
+    return cardWidth + gap;
+  };
+
+  const updateControls = () => {
+    const atStart = track.scrollLeft <= 2;
+    const atEnd =
+      track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+
+    prevButtons.forEach((btn) => {
+      btn.disabled = atStart;
+      btn.classList.toggle("opacity-30", atStart);
+      btn.classList.toggle("pointer-events-none", atStart);
+    });
+
+    nextButtons.forEach((btn) => {
+      btn.disabled = atEnd;
+      btn.classList.toggle("opacity-30", atEnd);
+      btn.classList.toggle("pointer-events-none", atEnd);
+    });
+
+    if (fadeLeft) {
+      fadeLeft.classList.toggle("opacity-0", atStart);
+      fadeLeft.classList.toggle("opacity-100", !atStart);
+    }
+
+    if (fadeRight) {
+      fadeRight.classList.toggle("opacity-0", atEnd);
+      fadeRight.classList.toggle("opacity-100", !atEnd);
+    }
+  };
+
+  prevButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      track.scrollBy({ left: -getScrollStep(), behavior: "smooth" });
+    });
+  });
+
+  nextButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      track.scrollBy({ left: getScrollStep(), behavior: "smooth" });
+    });
+  });
+
+  track.addEventListener("scroll", updateControls, { passive: true });
+  window.addEventListener("resize", updateControls);
+  window.addEventListener("load", updateControls);
+
+  updateControls();
+  requestAnimationFrame(updateControls);
+}
+
 if (mainContent) {
   mainContent.innerHTML = `
     ${renderHeroSection()}
@@ -322,7 +458,7 @@ if (mainContent) {
   `;
 
   createIcons({
-    icons: { ArrowDownRight, ArrowUpRight },
+    icons: { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight },
     root: mainContent,
   });
 
@@ -330,6 +466,7 @@ if (mainContent) {
     lightbox.open(item, triggerEl);
   });
 
+  bindSocialStrip(mainContent);
   bindServicesIndex(mainContent);
   initMotion();
 }

@@ -13,13 +13,14 @@ export function getAspectClass(aspect) {
  * Generates HTML markup for a pure visual gallery tile (zero box border, explicit aspect ratio).
  * Clicking the visual frame opens the lightbox; clicking the detail link navigates to /project.html?slug=...
  * @param {object} item Portfolio item from src/data/portfolio.js
- * @param {{ lazy?: boolean, className?: string, caption?: boolean, reveal?: boolean }} [options]
+ * @param {{ lazy?: boolean, className?: string, style?: string, caption?: boolean, reveal?: boolean }} [options]
  * @returns {string}
  */
 export function renderProjectCard(item, options = {}) {
   const {
     lazy = true,
     className = "",
+    style = "",
     caption = false,
     reveal = false,
   } = options;
@@ -106,7 +107,7 @@ export function renderProjectCard(item, options = {}) {
     : "";
 
   return `
-    <article class="${reveal ? "reveal " : ""}${className}">
+    <article class="${reveal ? "reveal " : ""}${className}"${style ? ` style="${style}"` : ""}>
       <div class="group relative w-full overflow-hidden bg-surface ${aspectClass}">
         <button
           type="button"
